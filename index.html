@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertidor de OC a SAP</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS CDN para leer archivos Excel (XLSX) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos personalizados para la aplicación */
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #f3f4f6;
+            /* Gris claro */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            /* Más esquinas redondeadas */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 960px;
+            /* Ancho máximo aumentado */
+            margin: auto;
+            /* Centrar el contenedor */
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        input[type="file"],
+        input[type="text"] {
+            /* Removed select from here */
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.75rem;
+            /* Esquinas redondeadas para inputs */
+            font-size: 1rem;
+            color: #4b5563;
+        }
+
+        /* Estilos específicos para el SELECT para que se vea como los inputs de texto */
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            color: #4b5563;
+            appearance: none;
+            /* Eliminar la flecha predeterminada del navegador */
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='currentColor' class='w-6 h-6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+            /* Ajustar el padding para la flecha */
+        }
+
+        /* Estilos de botones generales, los específicos se manejarán con clases de Tailwind en el HTML */
+        button {
+            color: white;
+            border-radius: 0.75rem;
+            /* Esquinas redondeadas para botones */
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            /* Sombra más sutil */
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .message {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            font-weight: 500;
+        }
+
+        .message.success {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .message.error {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .download-link {
+            display: block;
+            margin-top: 1.5rem;
+            text-align: center;
+            color: #4f46e5;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        .download-link:hover {
+            color: #4338ca;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-8">Convertidor de Orden de Compra a SAP</h1>
+
+        <div class="form-group">
+            <label for="countrySelect">1. Seleccionar País de Destino:</label>
+            <select id="countrySelect" class="form-select">
+                <option value="el_salvador">El Salvador</option>
+                <option value="ecuador">Ecuador</option>
+                <option value="colombia">Colombia</option>
+                <option value="panama">Panamá</option>
+                <option value="guatemala">Guatemala</option>
+                <option value="mexico">México</option>
+                <option value="costa_rica">Costa Rica</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="naveInput">2. Ingresar NAVE (ej. MAERSK BAYETE):</label>
+            <input type="text" id="naveInput" value="MAERSK BAYETE">
+        </div>
+
+        <div class="form-group">
+            <label for="centroInput">3. Ingresar CENTRO (ej. AVAP):</label>
+            <input type="text" id="centroInput" value="AVAP">
+        </div>
+
+        <div class="form-group">
+            <label for="manualWeekInput">4. Ingresar SEMANA (ej. W33):</label>
+            <input type="text" id="manualWeekInput" placeholder="Ej. W33">
+        </div>
+
+        <div class="form-group">
+            <label for="ocFileInput">5. Cargar archivo de Orden de Compra (CSV o Excel):</label>
+            <input type="file" id="ocFileInput"
+                accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, application/vnd.ms-excel.sheet.macroEnabled.12">
+        </div>
+
+        <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4 mt-8">
+            <button id="exportSapButton"
+                class="px-6 py-3 text-base rounded-lg font-bold shadow-md hover:shadow-lg transition-all duration-200 bg-indigo-600 hover:bg-indigo-700 text-white">Convertir
+                a Formato SAP</button>
+            <button id="exportGoogleSheetsButton"
+                class="px-6 py-3 text-base rounded-lg font-bold shadow-md hover:shadow-lg transition-all duration-200 bg-green-600 hover:bg-green-700 text-white">Copiar
+                para Google Sheets</button>
+        </div>
+
+        <div id="messageArea" class="message hidden"></div>
+
+        <a id="downloadSapLink" class="download-link hidden" href="#" download="oferta_sap.xlsx">Descargar Archivo SAP
+            XLSX</a>
+        <a id="downloadGoogleSheetsLink" class="download-link hidden" href="#"
+            download="salida_google_sheets.xlsx">Descargar Archivo Google Sheets XLSX</a>
+    </div>
+
+    <!-- Enlaza el archivo JavaScript principal como un módulo -->
+    <script type="module" src="./script.js"></script>
+</body>
+
+</html>
